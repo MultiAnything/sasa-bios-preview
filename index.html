@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaSa BIOS – X99 Engineering Edition</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#101c83;--deep:#081360;--paper:#c7c9d0;--ink:#101c72;--line:#626d9c;--white:#fff;--muted:#505b7b}
+body{margin:0;background:#080e25;color:var(--ink);font-family:"Lucida Console","Courier New",monospace;font-size:clamp(12px,1.34vw,17px)}
+button{font:inherit;cursor:pointer;border:0;border-radius:0;color:inherit;background:transparent}
+button:focus-visible{outline:2px solid #f6d855;outline-offset:-2px}
+.bios{min-height:100vh;display:flex;flex-direction:column;background:var(--paper)}
+header{display:flex;align-items:center;justify-content:space-between;background:var(--deep);color:white;padding:13px 20px;gap:12px;border-bottom:1px solid #7487d5}
+.logo{display:flex;align-items:center;gap:15px}
+.chip{width:45px;height:45px;flex-shrink:0}
+.brand{font-size:1.55em;font-weight:bold;letter-spacing:1px}
+.edition{font-size:.84em;color:#c7d5ff;margin-top:3px;letter-spacing:1.2px}
+.release{text-align:right;font-size:.85em;line-height:1.6}
+.preview{color:#ffdc76;letter-spacing:1px}
+nav{display:flex;background:var(--blue);padding:5px 12px 0;overflow:auto;scrollbar-width:thin}
+nav button{white-space:nowrap;color:#e3e7ff;padding:7px 17px;font-weight:bold}
+nav button:hover{background:#3245a1}
+nav .active{color:var(--deep);background:var(--paper)}
+.workspace{flex:1;display:grid;grid-template-columns:minmax(0,70fr) minmax(0,30fr);margin:11px 13px 8px;border:1px solid var(--line)}
+main{padding:10px 12px 14px;min-width:0}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.section{display:flex;align-items:center;gap:10px;margin:12px 5px 5px;color:var(--deep);font-weight:bold;font-size:.92em;letter-spacing:.7px}
+.section:first-child{margin-top:3px}
+.section:after{content:"";height:1px;background:#9199b3;flex:1}
+.row{width:100%;display:grid;grid-template-columns:45% 55%;text-align:left;padding:4px 8px;line-height:1.25;align-items:center;min-height:26px}
+.row:hover{background:#b3bad0}
+.row .value{color:#10175e;font-weight:bold;overflow-wrap:anywhere}
+.row.select,.row.select .value{background:var(--blue);color:white}
+.row .unknown{color:#59617d;font-weight:normal}
+.row .proposed{color:#654a11}
+.help{padding:15px;min-height:155px;border-bottom:1px solid var(--line)}
+h3{margin:0 0 11px;font-size:1em;color:var(--deep)}
+#helpTitle{font-weight:bold;margin-bottom:8px}
+#helpText{font-size:.9em;line-height:1.5;overflow-wrap:anywhere}
+#source{display:inline-block;margin-top:12px;font-size:.76em;letter-spacing:.5px;background:#aeb6ce;padding:4px 7px;font-weight:bold}
+.diagram{padding:15px;flex:1}
+.board{width:100%;display:block;max-height:225px;margin:0 auto}
+.boardLabel{font-size:.78em;text-align:center;margin-top:7px;color:var(--muted)}
+.board .part{fill:#8996b6;stroke:#59698f;stroke-width:1}
+.board .lit{fill:#233a9c;stroke:#101c72}
+.board .littext{fill:white}
+.board text{font-family:monospace;font-weight:bold;font-size:10px;fill:#17285f}
+.legend{border-top:1px solid var(--line);padding:12px 15px;font-size:.8em;line-height:1.7}
+.dot{display:inline-block;width:9px;height:9px;background:var(--blue);margin-right:7px}
+.unknownDot{background:#737c95}
+.planDot{background:#9e7419}
+.status{display:flex;justify-content:space-between;align-items:center;margin:0 15px 8px;gap:10px;font-size:.79em;flex-wrap:wrap}
+.status .warning{color:#822526;font-weight:bold}
+footer{background:var(--blue);color:white;display:flex;padding:7px 12px;gap:4px 17px;flex-wrap:wrap;justify-content:space-between}
+footer button{padding:4px;color:#fff;white-space:nowrap;font-size:.88em}
+footer button:hover{background:#374cae}
+footer b{color:#ffdf74}
+.bottom{display:flex;justify-content:space-between;background:var(--deep);color:#bfcbf5;padding:7px 17px;font-size:.76em;gap:10px}
+dialog{background:var(--paper);color:var(--deep);border:2px solid var(--deep);padding:4px;width:min(460px,90%);font:inherit;box-shadow:6px 6px #0006}
+dialog::backdrop{background:#06103880}
+.dialogtitle{background:var(--blue);color:white;text-align:center;padding:8px}
+.dialogbody{padding:20px;line-height:1.5}
+dialog button{display:block;margin:0 auto 15px;background:var(--blue);color:white;padding:5px 24px}
+@media(min-width:1200px){.row{padding-block:5px}}
+@media(max-width:720px){
+body{font-size:12px}
+header{padding:10px}
+.chip{width:33px;height:33px}
+.logo{gap:8px}.brand{font-size:1.3em}.edition{font-size:.73em;letter-spacing:0}
+.release{font-size:.74em}
+nav{padding-left:4px}nav button{padding:8px 10px}
+.workspace{display:block;margin:7px}
+main{padding:7px 4px}
+.row{padding:5px 4px;grid-template-columns:43% 57%;gap:2px}
+aside{border-left:0;border-top:1px solid var(--line)}
+.help{min-height:0;padding:12px}
+.diagram{display:none}
+.legend{padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 15px}
+footer{gap:4px;padding:5px}
+.bottom{font-size:.7em}
+}
+</style>
+</head>
+<body>
+<div class="bios">
+<header>
+<div class="logo">
+<svg class="chip" viewBox="0 0 48 48" fill="none" stroke="#d7e1ff" stroke-width="2">
+<path d="M12 2v7m8-7v7m8-7v7m8-7v7M12 39v7m8-7v7m8-7v7m8-7v7M2 12h7m-7 8h7m-7 8h7m-7 8h7M39 12h7m-7 8h7m-7 8h7m-7 8h7"/>
+<rect x="9" y="9" width="30" height="30" rx="1"/>
+<path d="M32 16H17v8h14v8H16" stroke="#fff" stroke-width="4"/>
+</svg>
+<div><div class="brand">SaSa BIOS</div><div class="edition">X99 ENGINEERING EDITION</div></div>
+</div>
+<div class="release"><div>UEFI Setup Utility</div><div class="preview">TARGET PREVIEW · v0.3.0</div></div>
+</header>
+<nav id="tabs"></nav>
+<div class="workspace">
+<main id="main"></main>
+<aside>
+<div class="help">
+<h3>Item Specific Help</h3>
+<div id="helpTitle"></div>
+<div id="helpText"></div>
+<div id="source"></div>
+</div>
+<div class="diagram">
+<h3>Platform Overview</h3>
+<svg class="board" viewBox="0 0 240 230">
+<rect x="10" y="5" width="220" height="219" fill="#b9c0d2" stroke="#56658f" stroke-width="1.5"/>
+<g fill="none" stroke="#9ba6bf" stroke-width="1">
+<path d="M116 95v24h60v34m-67-58v31h60v27m-67-58v37h54v21M41 107v12h48V91m-41 19v4h34V92M130 88v22h67v28M32 176h120v28h47M32 184h111v28h56"/>
+</g>
+<g fill="#647395"><circle cx="18" cy="13" r="3"/><circle cx="222" cy="13" r="3"/><circle cx="18" cy="216" r="3"/><circle cx="222" cy="216" r="3"/></g>
+<g fill="#8794ae" stroke="#59698f"><rect x="11" y="23" width="20" height="25"/><rect x="11" y="52" width="20" height="17"/><rect x="11" y="73" width="20" height="27"/><rect x="83" y="12" width="75" height="12"/></g>
+<g id="ramParts"></g>
+<rect id="cpu" class="part" x="85" y="34" width="71" height="66"/>
+<rect x="91" y="40" width="59" height="54" fill="none" stroke="#d0d6ed"/>
+<text id="cpuText" text-anchor="middle" x="120" y="64">XEON</text>
+<text id="cpuText2" text-anchor="middle" x="120" y="78">2011-3</text>
+<rect class="part" x="210" y="42" width="12" height="60"/>
+<g id="pci">
+<rect class="part" x="30" y="125" width="112" height="8"/>
+<rect class="part" x="30" y="143" width="112" height="8"/>
+<rect class="part" x="30" y="161" width="112" height="8"/>
+<rect class="part" x="30" y="179" width="112" height="8"/>
+<rect class="part" x="30" y="197" width="112" height="8"/>
+</g>
+<rect id="pch" class="part" x="158" y="145" width="47" height="43"/>
+<text id="pchText" x="181" y="170" text-anchor="middle">X99</text>
+<g fill="#6c7d9e"><rect x="213" y="123" width="12" height="18"/><rect x="213" y="145" width="12" height="18"/><rect x="213" y="167" width="12" height="18"/></g>
+<rect id="rom" class="part" x="166" y="198" width="27" height="14"/>
+<text x="179" y="208" text-anchor="middle" style="font-size:8px" id="romText">SPI</text>
+</svg>
+<div class="boardLabel">MS-7885 · Schematic overview</div>
+</div>
+<div class="legend">
+<div><i class="dot"></i>Known system data</div>
+<div><i class="dot planDot"></i>Planned functionality</div>
+<div><i class="dot unknownDot"></i>Awaiting detection</div>
+</div>
+</aside>
+</div>
+<div class="status">
+<span id="breadcrumb">Main / System Information</span>
+<span class="warning">PREVIEW ONLY · NO HARDWARE WRITES</span>
+</div>
+<footer>
+<button onclick="switchTab(tab-1)"><b>← →</b> Select Screen</button>
+<button onclick="move(1)"><b>↑ ↓</b> Select Item</button>
+<button onclick="activate()"><b>Enter</b> Select</button>
+<button onclick="help()"><b>F1</b> Help</button>
+<button onclick="save()"><b>F10</b> Save &amp; Exit</button>
+<button onclick="back()"><b>Esc</b> Back</button>
+</footer>
+<div class="bottom"><span>SaSa Firmware Project · TianoCore EDK II</span><span>MS-7885 REV 4.0</span></div>
+</div>
+<dialog id="modal">
+<div class="dialogtitle" id="dialogTitle"></div>
+<div class="dialogbody" id="dialogBody"></div>
+<button onclick="document.getElementById('modal').close()">[ OK ]</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=['Main','Advanced','Chipset','Boot','Security','Save & Exit'];
+const known='SYSTEM PROFILE', pending='AWAITING DETECTION', planned='DESIGN TARGET';
+const item=(name,value,help,source=known,part='',link='')=>({name,value,help,source,part,link});
+const group=title=>({title});
+const unknown=(name,help,part='')=>item(name,'Not detected',help,pending,part);
+const sub=(name,link,part='')=>item('▶ '+name,'[Enter]','Öffnet die Detailansicht für '+name+'.',planned,part,link);
+const pages={
+Main:[
+group('BIOS INFORMATION'),
+item('BIOS Version','SaSa X99 v0.3.0-alpha','Geplante Versionsanzeige der nächsten SaSa-Firmware. Die Integration in den produktiven Build steht noch aus.',planned,'rom'),
+item('Firmware Core','TianoCore EDK II','Die virtuelle SaSa-Plattform basiert auf EDK II und OVMF. Das native X99-Ziel bleibt in Entwicklung.',known,'rom'),
+item('Mainboard','MSI X99S MPOWER','Zielplattform für das SaSa BIOS auf sam-x18.',known,'pch'),
+item('Board ID / Revision','MS-7885 / 4.0','Bekannte Board-Identifikation aus unserem Projektbestand.',known,'pch'),
+group('PROCESSOR INFORMATION'),
+item('Processor','Intel Xeon E5-2699 v3','Haswell-EP Prozessor der Zielplattform mit 18 physischen Kernen und 36 logischen Prozessoren.',known,'cpu'),
+item('CPU Architecture','Haswell-EP','Intel Xeon E5 v3 Plattform für LGA 2011-3.',known,'cpu'),
+item('Cores / Threads','18 / 36','Bekannte Prozessorkonfiguration von sam-x18. Eine Laufzeiterkennung ist vorgesehen.',known,'cpu'),
+item('CPUID Signature','000306F2h','Bekannte CPUID-Signatur unseres Xeon E5-2699 v3.',known,'cpu'),
+sub('Processor Details','CPU','cpu'),
+group('MEMORY INFORMATION'),
+item('Installed Memory','128 GiB','Bekannte installierte Speicherkapazität auf sam-x18. Die nutzbare Speichermenge wird separat erfasst.',known,'ram'),
+item('Memory Technology','DDR4 ECC','Das System ist mit DDR4-ECC-Speicher bestückt. Der aktive ECC-Betriebszustand muss separat verifiziert werden.',known,'ram'),
+unknown('Configured Speed','Die effektive RAM-Geschwindigkeit muss aus Firmwaredaten ermittelt werden. Die Modul-Nenngeschwindigkeit allein genügt dafür nicht.','ram'),
+sub('Memory & DIMM Information','Memory','ram'),
+group('SYSTEM INFORMATION'),
+item('Platform','Intel X99 / LGA 2011-3','Zielplattform des nativen Firmwareprojekts.',known,'pch'),
+sub('PCI Express Devices','PCI','pci'),
+sub('Firmware Diagnostics','Diagnostics','rom')
+],
+Advanced:[
+group('PROCESSOR & MEMORY'),
+sub('CPU Configuration','CPU','cpu'),
+sub('Memory / DDR4 Configuration','Memory','ram'),
+item('Intel Turbo Boost','[Auto]','Geplante Konfigurationsoption. Der tatsächliche Zustand ist noch unbekannt.',planned,'cpu'),
+item('Hyper-Threading','[Auto]','Vorgesehene Steuerung der logischen Prozessoren.',planned,'cpu'),
+item('Intel Virtualization Technology','[Auto]','Geplante Einstellung für VT-x.',planned,'cpu'),
+group('ONBOARD DEVICES'),
+sub('PCI Express Devices','PCI','pci'),
+sub('Storage Configuration','Storage','pch'),
+sub('Hardware Monitor','Monitor'),
+unknown('Super I/O Controller','Identifikation des verbauten Super-I/O-Controllers steht aus.'),
+group('ENGINEERING'),
+sub('Firmware Diagnostics','Diagnostics','rom')
+],
+Chipset:[
+group('INTEL X99 PLATFORM'),
+item('Platform Controller Hub','Intel X99','Bekannte Zielplattform.',known,'pch'),
+item('CPU Socket','LGA 2011-3','Sockel des Xeon E5-2699 v3.',known,'cpu'),
+sub('PCI Express Configuration','PCI','pci'),
+sub('SATA Configuration','Storage','pch'),
+group('ADVANCED CHIPSET SETTINGS'),
+item('Above 4G Decoding','[Auto]','Geplante Option für Systeme mit mehreren PCIe-Geräten und großem Adressraumbedarf.',planned,'pci'),
+item('VT-d','[Auto]','Vorgesehene IOMMU-Konfiguration.',planned,'pch'),
+item('SR-IOV Support','[Auto]','Geplante PCIe-Virtualisierungsoption.',planned,'pci'),
+item('PCIe ASPM','[Auto]','Geplante Energieverwaltung der PCIe-Verbindungen.',planned,'pci'),
+item('XHCI Hand-off','[Auto]','Vorgesehene Übergabe des USB-Controllers.',planned,'pch')
+],
+Boot:[
+group('BOOT CONFIGURATION'),
+item('Setup Prompt Timeout','[3 sec]','Beispielwert für das geplante Zeitfenster zum Aufruf des Setups.',planned),
+item('Setup Hotkey','[F2]','F2 wird bereits vom SaSa Launcher in der virtuellen Umgebung verwendet.',known),
+item('Bootup NumLock State','[On]','Vorgesehene Startkonfiguration der Tastatur.',planned),
+item('Quiet Boot','[Disabled]','Vorgesehene Anzeige der POST-Informationen.',planned),
+item('Fast Boot','[Disabled]','Beispiel für die spätere Startkonfiguration.',planned),
+group('BOOT OPTION PRIORITIES'),
+unknown('Boot Option #1','Die tatsächlichen UEFI-Boot-Einträge des Zielsystems müssen eingelesen werden.'),
+unknown('Boot Option #2','Weitere Boot-Optionen werden dynamisch erkannt.'),
+unknown('Boot Option #3','Weitere Boot-Optionen werden dynamisch erkannt.'),
+sub('Storage Devices','Storage','pch')
+],
+Security:[
+group('SYSTEM SECURITY'),
+unknown('Administrator Password','Der Passwortstatus wird in dieser Vorschau nicht ausgelesen.'),
+unknown('User Password','Der Passwortstatus ist unbekannt.'),
+unknown('Secure Boot','Der tatsächliche Secure-Boot-Zustand muss über UEFI-Variablen ermittelt werden.'),
+unknown('TPM Status','TPM-Erkennung ist für eine spätere Integration vorgesehen.'),
+group('FIRMWARE PROTECTION'),
+item('BIOS A','Experimental','Experimenteller Firmwarepfad des Projekts. Diese Vorschau führt keine Aktionen aus.',known,'rom'),
+item('BIOS B','IMMUTABLE','Unveränderter Recovery-Pfad. Keine Schreiboperationen vorgesehen.',known,'rom'),
+item('Hardware Integration H2','BLOCKED','Der Nachweis der nativen PEI-DXE-Übergabe steht noch aus.',known,'rom')
+],
+'Save & Exit':[
+group('SAVE OPTIONS'),
+item('Save Changes and Exit','[Enter]','Öffnet den simulierten Speicherdialog.',planned,'','save'),
+item('Discard Changes and Exit','[Enter]','Kehrt zur Hauptseite zurück.',planned,'','home'),
+item('Save Changes and Reset','[Enter]','Vorschau der späteren Neustartfunktion.',planned,'','save'),
+item('Discard Changes and Reset','[Enter]','Kehrt ohne Änderungen zur Hauptseite zurück.',planned,'','home'),
+group('DEFAULTS'),
+item('Restore Defaults','[Enter]','Setzt die Vorschau auf die Hauptseite zurück.',planned,'','home'),
+item('Save as User Defaults','[Enter]','Diese Vorschau speichert keine Benutzerdaten.',planned,'','save'),
+item('Restore User Defaults','[Enter]','Es sind keine gespeicherten Profile vorhanden.',planned,'','home')
+],
+CPU:[
+group('PROCESSOR DETAILS'),
+item('Processor Name','Intel Xeon E5-2699 v3','Bekannter Prozessor von sam-x18.',known,'cpu'),
+item('Vendor','GenuineIntel','Prozessorhersteller.',known,'cpu'),
+item('Microarchitecture','Haswell-EP','Intel Server-Prozessorarchitektur.',known,'cpu'),
+item('CPU Signature','0x000306F2','CPUID der Ziel-CPU.',known,'cpu'),
+item('Family / Model / Stepping','6 / 63 / 2','Aus der bekannten CPUID-Signatur abgeleitet.',known,'cpu'),
+item('Physical Cores','18','Bekannte Kernanzahl.',known,'cpu'),
+item('Logical Processors','36','Bekannte Thread-Anzahl.',known,'cpu'),
+group('RUNTIME INFORMATION'),
+unknown('Current Frequency','Erfordert eine Laufzeitmessung.','cpu'),
+unknown('Microcode Revision','Aktueller Microcode muss ausgelesen werden.','cpu'),
+unknown('Package Temperature','Keine Live-Sensordaten verfügbar.','cpu'),
+unknown('Virtualization State','Der aktivierte Zustand ist separat zu prüfen.','cpu')
+],
+Memory:[
+group('MEMORY SUBSYSTEM'),
+item('Installed Capacity','128 GiB','Bekannte Speicherausstattung von sam-x18.',known,'ram'),
+item('Memory Type','DDR4 ECC','Bekannte Modultechnologie.',known,'ram'),
+unknown('Usable Memory','Über die UEFI Memory Map zu ermitteln.','ram'),
+unknown('Active Channels','Aktive Speicherkanäle müssen ermittelt werden.','ram'),
+unknown('ECC Operating Mode','ECC-Modulfähigkeit und aktiver ECC-Betrieb sind getrennte Angaben.','ram'),
+unknown('Configured Frequency','Effektive Datenrate noch unbekannt.','ram'),
+group('DIMM INVENTORY'),
+...['A1','A2','B1','B2','C1','C2','D1','D2'].map(s=>unknown('DIMM '+s,'Slot-Belegung, Kapazität, Hersteller, Rank und Teilenummer sind noch zu ermitteln. Die Slotbezeichnungen sind im Entwurf schematisch.','ram')),
+group('MEMORY TRAINING'),
+unknown('DDR4 Training Status','Native Speicherinitialisierung ist ein separater Entwicklungsbereich.','ram')
+],
+PCI:[
+group('KNOWN PCI EXPRESS DEVICES'),
+item('GPU 01','NVIDIA Tesla P100','Beschleuniger für das lokale KI-System auf sam-x18.',known,'pci'),
+item('Video Memory','16 GiB','Bekannte Speicherausstattung der P100.',known,'pci'),
+item('GPU 02','NVIDIA GeForce GTX 960','Zweite bekannte GPU des Zielsystems.',known,'pci'),
+item('Video Memory','2 GiB','Bekannte Speicherausstattung der GTX 960.',known,'pci'),
+group('PCI EXPRESS LINK STATUS'),
+unknown('Tesla P100 Link','Linkgeschwindigkeit und ausgehandelte Lane-Breite müssen ermittelt werden.','pci'),
+unknown('GTX 960 Link','Linkgeschwindigkeit und ausgehandelte Lane-Breite müssen ermittelt werden.','pci'),
+unknown('PCI Bus / Device / Function','Dynamische PCIe-Enumeration ist vorgesehen.','pci')
+],
+Storage:[
+group('STORAGE INFORMATION'),
+unknown('SATA Controller Mode','Der aktive Controller-Modus ist noch unbekannt.','pch'),
+unknown('NVMe Devices','Die tatsächlichen Geräte werden später dynamisch erfasst.','pci'),
+unknown('SATA Devices','Laufwerke der Workstation werden hier nicht als Serverlaufwerke übernommen.','pch'),
+unknown('USB Storage','Keine aktuelle Geräteerkennung verfügbar.','pch')
+],
+Monitor:[
+group('HARDWARE MONITOR'),
+unknown('CPU Temperature','Keine Sensordaten verfügbar.','cpu'),
+unknown('System Temperature','Keine Sensordaten verfügbar.','pch'),
+unknown('CPU Fan','Drehzahl noch unbekannt.'),
+unknown('System Fan','Drehzahl noch unbekannt.'),
+unknown('CPU VCore','Spannung noch unbekannt.','cpu'),
+unknown('DRAM Voltage','Spannung noch unbekannt.','ram')
+],
+Diagnostics:[
+group('FIRMWARE INFORMATION'),
+item('Project','SaSa BIOS','Eigenständiges Firmwareprojekt für die X99-Plattform.',known,'rom'),
+item('Virtual Platform','QEMU q35 / OVMF','Virtuelle Entwicklungs- und Testumgebung.',known,'rom'),
+item('Last reviewed UI baseline','v0.2.0-alpha','Zuletzt bestätigte produktive Setup-Implementierung.',known,'rom'),
+item('Target UI','v0.3.0-alpha','Vorschau der angestrebten Hardwareübersicht.',planned,'rom'),
+item('Last observed VM console','160 × 42','Gemessene Textkonsole aus Phase 4.4.',known),
+item('SPI Flash','Macronix MX25L12805D','Bekannter Flash-Baustein des Zielboards.',known,'rom'),
+item('Flash Capacity','16 MiB','Kapazität je BIOS-Flash-Baustein.',known,'rom'),
+group('DEVELOPMENT STATUS'),
+item('Virtual Setup','Validated v0.2','F2-Einstieg und ESC-Rückkehr in QEMU nachgewiesen.',known),
+item('Native Handoff H2','BLOCKED','Die native Übergabe bleibt offen.',known),
+item('Recovery BIOS B','IMMUTABLE','Recovery-Pfad bleibt unverändert.',known,'rom')
+]
+};
+let tab=0,page='Main',selected=0,historyStack=[];
+const titles={CPU:'Processor Details',Memory:'Memory & DIMM Information',PCI:'PCI Express Devices',Storage:'Storage Configuration',Monitor:'Hardware Monitor',Diagnostics:'Firmware Diagnostics'};
+for(let i=0;i<8;i++){
+let r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+r.setAttribute('x',i<4?39+i*10:164+(i-4)*10);
+r.setAttribute('y',27);r.setAttribute('width',6);r.setAttribute('height',80);
+r.setAttribute('class','part');$('ramParts').appendChild(r);
+}
+function getRows(){return pages[page].filter(x=>!x.title)}
+function render(){
+$('tabs').replaceChildren();
+tabs.forEach((name,i)=>{
+let b=document.createElement('button');b.textContent=name;
+b.className=i===tab?'active':'';
+b.onclick=()=>switchTab(i);$('tabs').appendChild(b);
+});
+$('main').replaceChildren();
+let n=0;
+if(historyStack.length){
+let b=document.createElement('button');b.textContent='◀ '+tabs[tab]+' / '+titles[page];b.style.cssText='font-weight:bold;padding:6px 5px 10px';b.onclick=back;$('main').appendChild(b);
+}
+pages[page].forEach(x=>{
+if(x.title){let g=document.createElement('div');g.className='section';g.textContent=x.title;$('main').appendChild(g);return}
+let i=n++,b=document.createElement('button');b.className='row';
+let a=document.createElement('span'),v=document.createElement('span');
+a.textContent=x.name;v.textContent=x.value;
+v.className='value '+(x.source===pending?'unknown':x.source===planned?'proposed':'');
+b.append(a,v);
+b.onclick=()=>{selected=i;highlight();if(x.link)activate()};
+$('main').appendChild(b);
+});
+highlight();
+}
+function highlight(){
+const rows=getRows();
+const r=rows[selected];
+document.querySelectorAll('.row').forEach((el,i)=>el.classList.toggle('select',i===selected));
+$('helpTitle').textContent=r.name.replace('▶ ','');
+$('helpText').textContent=r.help;
+$('source').textContent=r.source;
+$('breadcrumb').textContent=tabs[tab]+' / '+(titles[page]||r.name.replace('▶ ',''));
+document.querySelectorAll('.board .part').forEach(el=>el.classList.remove('lit'));
+document.querySelectorAll('.board text').forEach(el=>el.classList.remove('littext'));
+if(r.part==='ram'||r.part==='pci'){
+$(r.part==='ram'?'ramParts':'pci').querySelectorAll('rect').forEach(el=>el.classList.add('lit'));
+}else if(r.part){
+$(r.part).classList.add('lit');
+$(r.part+'Text')?.classList.add('littext');
+if(r.part==='cpu')$('cpuText2').classList.add('littext');
+}
+}
+function switchTab(i){
+tab=(i+tabs.length)%tabs.length;page=tabs[tab];selected=0;historyStack=[];render();
+document.querySelector('nav .active').scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function move(delta){
+let len=getRows().length;selected=(selected+delta+len)%len;highlight();
+document.querySelector('.row.select').scrollIntoView({block:'nearest'});
+}
+function activate(){
+const r=getRows()[selected];
+if(r.link==='save'){save();return}
+if(r.link==='home'){switchTab(0);return}
+if(r.link){historyStack.push([page,selected]);page=r.link;selected=0;render();return}
+help();
+}
+function back(){
+if(historyStack.length){[page,selected]=historyStack.pop();render()}
+else if(tab!==0)switchTab(0);
+else notify('Exit Setup','Die Vorschau ist schreibgeschützt. Es wurden keine Firmware- oder Systemeinstellungen geändert.');
+}
+function notify(title,body){$('dialogTitle').textContent=title;$('dialogBody').textContent=body;$('modal').showModal()}
+function help(){const r=getRows()[selected];notify(r.name.replace('▶ ',''),r.help)}
+function save(){notify('Save Changes & Exit','Preview mode — keine Änderungen gespeichert. F10 simuliert hier ausschließlich den späteren Bestätigungsdialog.')}
+document.addEventListener('keydown',e=>{
+if($('modal').open)return;
+const handlers={
+ArrowRight:()=>switchTab(tab+1),ArrowLeft:()=>switchTab(tab-1),
+ArrowUp:()=>move(-1),ArrowDown:()=>move(1),
+Enter:activate,Escape:back,F1:help,F10:save,
+Home:()=>{selected=0;highlight()},
+End:()=>{selected=getRows().length-1;highlight()},
+PageDown:()=>{selected=Math.min(selected+6,getRows().length-1);highlight()},
+PageUp:()=>{selected=Math.max(selected-6,0);highlight()}
+};
+if(handlers[e.key]){e.preventDefault();handlers[e.key]()}
+});
+render();
+</script>
+</body>
+</html>
